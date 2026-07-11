@@ -1,0 +1,43 @@
+# Cloudflare Pages configuration for Mi Hogar.
+#
+# This project is deployed as a Pages application:
+#   - /dist               → static SPA (React + Vite build output)
+#   - /functions/api/*    → serverless endpoints (Pages Functions)
+#
+# Two bindings power the free-AI features. Create them once, then paste the
+# KV namespace id below (the AI binding needs no id).
+#
+#   1) Workers AI:   npx wrangler ai   (no setup — binding named "AI")
+#   2) KV namespace: npx wrangler kv namespace create LISTINGS
+#      → copy the returned "id" into kv_namespaces[0].id below.
+#
+# See docs/DEPLOY.md for the full, click-by-click walkthrough.
+
+name = "mihogar"
+compatibility_date = "2025-06-01"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = "dist"
+
+# Workers AI — LLM concierge, Whisper speech-to-text, m2m100 translation.
+[ai]
+binding = "AI"
+
+# KV — property listings stored as JSON objects, plus cached translations.
+#
+# Left commented so a fresh `wrangler pages dev` / deploy never fails on a
+# placeholder id. Enable it one of two ways:
+#   • Dashboard (recommended): Pages project → Settings → Bindings → Add → KV,
+#     variable name "LISTINGS". Nothing to change here.
+#   • CLI: create the namespace, paste its id below, and uncomment.
+#       npx wrangler kv namespace create LISTINGS
+#
+# Until KV is bound the site still runs on bundled seed data (see docs/DEPLOY.md).
+#
+# [[kv_namespaces]]
+# binding = "LISTINGS"
+# id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+
+[vars]
+# The admin console password. Override this in the Cloudflare dashboard
+# (Settings → Environment variables) for production. Default per spec:
+ADMIN_PASSWORD = "mario_housing"

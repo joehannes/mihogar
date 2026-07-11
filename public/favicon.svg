@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#12b3c4"/>
+      <stop offset="1" stop-color="#0b7d8a"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#sky)"/>
+  <!-- sun -->
+  <circle cx="46" cy="18" r="6" fill="#ffd25f"/>
+  <!-- house -->
+  <path d="M14 34 L32 20 L50 34 V50 H14 Z" fill="#fff8ee"/>
+  <path d="M14 34 L32 20 L50 34" fill="none" stroke="#ff7a59" stroke-width="3.5" stroke-linejoin="round"/>
+  <rect x="28" y="38" width="8" height="12" rx="1.2" fill="#0b7d8a"/>
+  <!-- palm hint -->
+  <path d="M52 50 q-2 -12 4 -16 q-6 1 -8 6 q-1 -6 -6 -8 q4 6 3 12 q1 3 3 6 Z" fill="#2f9e57"/>
+</svg>
