@@ -10,30 +10,36 @@ import { useApp } from '../../context/AppContext.jsx'
 export default function ListingCard({ listing, why }) {
   const { t } = useApp()
   return (
-    <MotionBox
-      variants={popIn}
+    <MotionBox variants={popIn} whileHover={{ y: -6 }} transition={{ type: 'spring', stiffness: 260, damping: 22 }} h="100%">
+    <Box
       as={RouterLink}
       to={`/home/${listing.id}`}
       display="block"
+      h="100%"
       bg="white"
-      _dark={{ bg: 'gray.800' }}
       borderRadius="2xl"
       overflow="hidden"
       boxShadow="soft"
       position="relative"
-      whileHover={{ y: -6 }}
-      transition={{ type: 'spring', stiffness: 260, damping: 22 }}
+      role="group"
+      transition="box-shadow 0.25s ease"
+      _hover={{ boxShadow: 'lifted', textDecoration: 'none' }}
       _focusVisible={{ outline: '3px solid', outlineColor: 'ocean.300' }}
+      border="1px solid"
+      borderColor="ocean.50"
+      _dark={{ bg: 'gray.800', borderColor: 'whiteAlpha.200' }}
     >
-      <Box position="relative">
-        <PropertyImage
-          images={listing.images}
-          seed={listing.id}
-          type={listing.type}
-          alt={listing.title}
-          ratio="16 / 10"
-          rounded="none"
-        />
+      <Box position="relative" overflow="hidden">
+        <Box transition="transform 0.6s cubic-bezier(0.22, 1, 0.36, 1)" _groupHover={{ transform: 'scale(1.05)' }}>
+          <PropertyImage
+            images={listing.images}
+            seed={listing.id}
+            type={listing.type}
+            alt={listing.title}
+            ratio="16 / 10"
+            rounded="none"
+          />
+        </Box>
         <HStack position="absolute" top={3} left={3} spacing={2}>
           <Badge
             bg={listing.transaction === 'rent' ? 'coral.400' : 'ocean.500'}
@@ -101,6 +107,7 @@ export default function ListingCard({ listing, why }) {
           </Box>
         )}
       </Box>
+    </Box>
     </MotionBox>
   )
 }

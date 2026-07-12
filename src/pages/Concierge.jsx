@@ -10,11 +10,13 @@ import {
   Button,
   Input,
   IconButton,
-  Progress,
   Divider,
+  Badge,
+  SimpleGrid,
+  Icon,
   useToast,
 } from '@chakra-ui/react'
-import { FiSend, FiRefreshCw } from 'react-icons/fi'
+import { FiSend, FiRefreshCw, FiMic, FiGlobe, FiMapPin } from 'react-icons/fi'
 import { Link as RouterLink } from 'react-router-dom'
 import { useApp } from '../context/AppContext.jsx'
 import { languages } from '../i18n/strings.js'
@@ -29,8 +31,11 @@ import NuggetCard from '../components/concierge/NuggetCard.jsx'
 import VoiceOrb from '../components/concierge/VoiceOrb.jsx'
 import OptionChips from '../components/concierge/OptionChips.jsx'
 import ProfileSummary from '../components/concierge/ProfileSummary.jsx'
+import IsaAvatar from '../components/concierge/IsaAvatar.jsx'
 import ListingGrid from '../components/listings/ListingGrid.jsx'
-import { MotionBox, fadeUp } from '../components/common/motion.js'
+import TypingDots from '../components/common/TypingDots.jsx'
+import { MotionBox, fadeUp, stagger } from '../components/common/motion.js'
+import { DotGrid, FloatingBlob } from '../components/decor/Patterns.jsx'
 
 let msgId = 0
 const nextId = () => `m${++msgId}`
@@ -282,40 +287,109 @@ export default function Concierge() {
         ? t('concierge.speak')
         : 'Voice not supported'
 
+  const isaStatus = thinking || searching ? t('concierge.thinking') : voice.listening ? t('concierge.listening') : 'online'
+
   return (
-    <Box bgGradient="linear(to-b, ocean.50, sand.50)" _dark={{ bgGradient: 'linear(to-b, gray.900, gray.800)' }}>
-      <Container maxW="820px" px={{ base: 3, md: 6 }} py={{ base: 6, md: 10 }}>
-        <MotionBox variants={fadeUp} initial="hidden" animate="show" textAlign="center" mb={6}>
-          <Heading size={{ base: 'lg', md: 'xl' }}>{t('concierge.title')}</Heading>
+    <Box
+      position="relative"
+      overflow="hidden"
+      bgGradient="linear(180deg, #e6fbfd 0%, #fdfaf3 40%, #fff2ee 100%)"
+      _dark={{ bgGradient: 'linear(180deg, var(--chakra-colors-gray-900), var(--chakra-colors-gray-800))' }}
+      minH="70vh"
+    >
+      <DotGrid />
+      <FloatingBlob top="-60px" left="-80px" size="320px" from="#22bccf" opacity={0.35} />
+      <FloatingBlob top="30%" right="-100px" size="360px" from="#ff9a78" opacity={0.3} delay={1.4} />
+
+      <Container maxW="860px" px={{ base: 3, md: 6 }} py={{ base: 8, md: 12 }} position="relative">
+        {/* Header — Isa introduces herself */}
+        <MotionBox variants={stagger} initial="hidden" animate="show" textAlign="center" mb={8}>
+          <MotionBox variants={fadeUp} display="flex" justifyContent="center" mb={4}>
+            <IsaAvatar size="72px" pulse={phase !== 'welcome'} />
+          </MotionBox>
+          <MotionBox variants={fadeUp}>
+            <Badge
+              bg="whiteAlpha.700"
+              _dark={{ bg: 'whiteAlpha.200', color: 'sand.100' }}
+              color="ocean.700"
+              border="1px solid"
+              borderColor="ocean.100"
+              borderRadius="full"
+              px={3}
+              py={1}
+              fontSize="xs"
+              textTransform="none"
+              backdropFilter="blur(8px)"
+              mb={3}
+            >
+              ✨ {t('concierge.badge')}
+            </Badge>
+            <Heading size={{ base: 'lg', md: 'xl' }}>{t('concierge.title')}</Heading>
+          </MotionBox>
         </MotionBox>
 
-        {/* Progress */}
+        {/* Progress — the journey to your home */}
         {phase !== 'welcome' && (
-          <Progress
-            value={progress}
-            size="sm"
-            borderRadius="full"
-            mb={5}
-            colorScheme="teal"
-            bg="ocean.100"
-            sx={{ '& > div': { background: 'linear-gradient(90deg,#0ea3b8,#ff7a59)' } }}
-          />
+          <MotionBox initial={{ opacity: 0 }} animate={{ opacity: 1 }} mb={6}>
+            <Flex align="center" gap={3}>
+              <Box flex="1" h="8px" borderRadius="full" bg="whiteAlpha.800" _dark={{ bg: 'whiteAlpha.200' }} overflow="hidden" boxShadow="inner">
+                <MotionBox
+                  h="100%"
+                  borderRadius="full"
+                  bgGradient="linear(to-r, ocean.400, coral.400)"
+                  initial={false}
+                  animate={{ width: `${progress}%` }}
+                  transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                />
+              </Box>
+              <Text fontSize="xs" fontWeight={700} color="ocean.600" _dark={{ color: 'sand.200' }} minW="34px" textAlign="right">
+                {progress}%
+              </Text>
+            </Flex>
+          </MotionBox>
         )}
 
         {phase === 'welcome' ? (
           <WelcomeCard onStart={startConversation} voiceSupported={voice.supported} />
         ) : (
-          <Box
-            bg="white"
-            _dark={{ bg: 'gray.800' }}
+          <MotionBox
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+            bg="whiteAlpha.800"
+            _dark={{ bg: 'blackAlpha.500', borderColor: 'whiteAlpha.200' }}
+            backdropFilter="blur(18px)"
             borderRadius="3xl"
-            boxShadow="soft"
+            boxShadow="lifted"
             overflow="hidden"
             border="1px solid"
-            borderColor="ocean.100"
+            borderColor="whiteAlpha.800"
           >
+            {/* Identity strip */}
+            <Flex
+              align="center"
+              gap={3}
+              px={{ base: 4, md: 6 }}
+              py={3}
+              bgGradient="linear(to-r, ocean.900, ocean.700)"
+              color="sand.100"
+            >
+              <IsaAvatar size="36px" fontSize="md" pulse={false} />
+              <Box lineHeight={1.2}>
+                <Text fontWeight={700} fontSize="sm">
+                  Isa
+                </Text>
+                <HStack spacing={1.5}>
+                  <Box w="6px" h="6px" borderRadius="full" bg="palm.300" boxShadow="0 0 6px rgba(102,208,143,0.9)" />
+                  <Text fontSize="xs" color="ocean.100">
+                    {isaStatus}
+                  </Text>
+                </HStack>
+              </Box>
+            </Flex>
+
             {/* Conversation stream */}
-            <Box ref={scrollRef} maxH={{ base: '46vh', md: '52vh' }} overflowY="auto" px={{ base: 4, md: 6 }} py={5}>
+            <Box ref={scrollRef} maxH={{ base: '46vh', md: '50vh' }} overflowY="auto" px={{ base: 4, md: 6 }} py={5}>
               <VStack align="stretch" spacing={4}>
                 {messages.map((m) =>
                   m.kind === 'nugget' ? (
@@ -330,9 +404,7 @@ export default function Concierge() {
                 )}
                 {(thinking || searching) && (
                   <MessageBubble role="assistant">
-                    <Text as="span" opacity={0.7}>
-                      {t('concierge.thinking')}
-                    </Text>
+                    <TypingDots color="var(--chakra-colors-ocean-500)" />
                   </MessageBubble>
                 )}
                 {voice.listening && voice.interim && (
@@ -345,10 +417,10 @@ export default function Concierge() {
               </VStack>
             </Box>
 
-            <Divider borderColor="ocean.100" />
+            <Divider borderColor="ocean.100" _dark={{ borderColor: 'whiteAlpha.200' }} />
 
             {/* Input dock */}
-            <Box px={{ base: 4, md: 6 }} py={5}>
+            <Box px={{ base: 4, md: 6 }} py={5} bg="whiteAlpha.600" _dark={{ bg: 'whiteAlpha.50' }}>
               {phase === 'chat' && currentStep && !thinking && (
                 <MotionBox key={currentStep.id} variants={fadeUp} initial="hidden" animate="show" mb={5}>
                   <OptionChips step={currentStep} onAnswer={handleChipAnswer} />
@@ -372,8 +444,11 @@ export default function Concierge() {
                         onChange={(e) => setTyped(e.target.value)}
                         placeholder={t('concierge.type')}
                         borderRadius="full"
-                        bg="sand.50"
+                        bg="white"
                         _dark={{ bg: 'whiteAlpha.100' }}
+                        border="1px solid"
+                        borderColor="ocean.100"
+                        _focus={{ borderColor: 'ocean.400', boxShadow: '0 0 0 3px rgba(14,163,184,0.2)' }}
                         isDisabled={thinking || searching}
                       />
                       <IconButton
@@ -394,7 +469,7 @@ export default function Concierge() {
                 </Box>
               </Flex>
             </Box>
-          </Box>
+          </MotionBox>
         )}
 
         {/* Profile + results */}
@@ -405,8 +480,8 @@ export default function Concierge() {
         )}
 
         {phase === 'results' && (
-          <MotionBox variants={fadeUp} initial="hidden" animate="show" mt={8}>
-            <HStack justify="space-between" mb={4} flexWrap="wrap" gap={2}>
+          <MotionBox variants={fadeUp} initial="hidden" animate="show" mt={10}>
+            <HStack justify="space-between" mb={5} flexWrap="wrap" gap={2}>
               <Heading size="md">{t('concierge.results')}</Heading>
               <HStack>
                 <Button as={RouterLink} to="/browse" variant="soft" size="sm">
@@ -429,6 +504,12 @@ export default function Concierge() {
   )
 }
 
+const welcomeFeatures = [
+  { icon: FiMic, key: 'concierge.welcome.voice', gradient: 'linear(135deg, ocean.400, ocean.600)' },
+  { icon: FiGlobe, key: 'concierge.welcome.lang', gradient: 'linear(135deg, coral.300, coral.500)' },
+  { icon: FiMapPin, key: 'concierge.welcome.local', gradient: 'linear(135deg, palm.400, palm.600)' },
+]
+
 function WelcomeCard({ onStart, voiceSupported }) {
   const { t } = useApp()
   return (
@@ -436,38 +517,76 @@ function WelcomeCard({ onStart, voiceSupported }) {
       variants={fadeUp}
       initial="hidden"
       animate="show"
-      bg="white"
-      _dark={{ bg: 'gray.800' }}
+      bg="whiteAlpha.800"
+      _dark={{ bg: 'blackAlpha.500', borderColor: 'whiteAlpha.200' }}
+      backdropFilter="blur(18px)"
       borderRadius="3xl"
-      boxShadow="soft"
-      p={{ base: 6, md: 10 }}
-      textAlign="center"
+      boxShadow="lifted"
       border="1px solid"
-      borderColor="ocean.100"
+      borderColor="whiteAlpha.800"
+      overflow="hidden"
+      position="relative"
     >
-      <Text fontSize="5xl" mb={2}>
-        🌺
-      </Text>
-      <Text fontSize={{ base: 'md', md: 'lg' }} color="ocean.800" _dark={{ color: 'sand.100' }} maxW="560px" mx="auto">
-        {t('concierge.intro')}
-      </Text>
-      <Box mt={6} p={4} borderRadius="xl" bg="ocean.50" _dark={{ bg: 'whiteAlpha.100' }} maxW="520px" mx="auto">
-        <Text fontWeight={600} color="ocean.800" _dark={{ color: 'sand.100' }} mb={3}>
-          🎙️ {t('concierge.mic.ask')}
+      <Box aria-hidden position="absolute" top={0} left={0} right={0} h="4px" bgGradient="linear(to-r, ocean.400, coral.400, sand.400)" />
+      <Box p={{ base: 6, md: 10 }} textAlign="center">
+        <Text fontFamily="accent" fontSize={{ base: '2xl', md: '3xl' }} color="coral.400" mb={4}>
+          {t('concierge.meet')}
         </Text>
-        <HStack justify="center" spacing={3} flexWrap="wrap">
-          <Button variant="solid" onClick={() => onStart(true)} isDisabled={!voiceSupported}>
-            {t('concierge.mic.allow')}
-          </Button>
-          <Button variant="ghostLine" onClick={() => onStart(false)}>
-            {t('concierge.mic.skip')}
-          </Button>
-        </HStack>
-        {!voiceSupported && (
-          <Text fontSize="xs" color="gray.500" mt={3}>
-            Your browser doesn’t expose a microphone here — tapping works everywhere.
+        <Text fontSize={{ base: 'md', md: 'lg' }} color="ocean.800" _dark={{ color: 'sand.100' }} maxW="580px" mx="auto" lineHeight={1.75}>
+          {t('concierge.intro')}
+        </Text>
+
+        <SimpleGrid columns={3} spacing={3} maxW="480px" mx="auto" mt={8}>
+          {welcomeFeatures.map((f, i) => (
+            <MotionBox
+              key={f.key}
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.15 + i * 0.1, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <VStack spacing={2}>
+                <Flex w="44px" h="44px" align="center" justify="center" borderRadius="xl" bgGradient={f.gradient} color="white" boxShadow="soft">
+                  <Icon as={f.icon} boxSize="18px" />
+                </Flex>
+                <Text fontSize="xs" fontWeight={600} color="ocean.700" _dark={{ color: 'sand.200' }}>
+                  {t(f.key)}
+                </Text>
+              </VStack>
+            </MotionBox>
+          ))}
+        </SimpleGrid>
+
+        <MotionBox
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.5, duration: 0.45 }}
+          mt={8}
+          p={5}
+          borderRadius="2xl"
+          bgGradient="linear(135deg, ocean.50, sand.100)"
+          _dark={{ bgGradient: 'linear(135deg, whiteAlpha.100, whiteAlpha.50)' }}
+          maxW="520px"
+          mx="auto"
+          border="1px solid"
+          borderColor="ocean.100"
+        >
+          <Text fontWeight={600} color="ocean.800" _dark={{ color: 'sand.100' }} mb={4}>
+            🎙️ {t('concierge.mic.ask')}
           </Text>
-        )}
+          <HStack justify="center" spacing={3} flexWrap="wrap">
+            <Button variant="solid" size="lg" leftIcon={<FiMic />} onClick={() => onStart(true)} isDisabled={!voiceSupported}>
+              {t('concierge.mic.allow')}
+            </Button>
+            <Button variant="ghostLine" size="lg" onClick={() => onStart(false)}>
+              {t('concierge.mic.skip')}
+            </Button>
+          </HStack>
+          {!voiceSupported && (
+            <Text fontSize="xs" color="gray.500" mt={3}>
+              Your browser doesn’t expose a microphone here — tapping works everywhere.
+            </Text>
+          )}
+        </MotionBox>
       </Box>
     </MotionBox>
   )

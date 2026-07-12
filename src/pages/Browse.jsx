@@ -53,24 +53,35 @@ export default function Browse() {
   const areas = useMemo(() => [...new Set(listings.map((l) => l.area))], [listings])
 
   return (
-    <Container maxW="1200px" px={{ base: 4, md: 6 }} py={{ base: 8, md: 12 }}>
+    <Box
+      position="relative"
+      bgGradient="linear(180deg, #e6fbfd 0%, #fdfaf3 320px)"
+      _dark={{ bgGradient: 'linear(180deg, #0d3f47 0%, var(--chakra-colors-gray-900) 320px)' }}
+    >
+    <Container maxW="1200px" px={{ base: 4, md: 6 }} py={{ base: 8, md: 12 }} position="relative">
       <MotionBox variants={fadeUp} initial="hidden" animate="show" mb={8}>
+        <Text fontFamily="accent" fontSize={{ base: 'xl', md: '2xl' }} color="coral.400" mb={1}>
+          Bávaro · Punta Cana · beyond
+        </Text>
         <Heading size={{ base: 'xl', md: '2xl' }}>{t('browse.title')}</Heading>
-        <Text color="ocean.700" _dark={{ color: 'sand.200' }} mt={2}>
+        <Text color="ocean.700" _dark={{ color: 'sand.200' }} mt={3} maxW="560px">
           {t('browse.subtitle')}
         </Text>
       </MotionBox>
 
-      {/* Filters */}
+      {/* Filters — frosted rail that floats with you */}
       <Box
-        bg="white"
-        _dark={{ bg: 'gray.800' }}
+        bg="whiteAlpha.800"
+        _dark={{ bg: 'rgba(26,32,44,0.8)', borderColor: 'whiteAlpha.200' }}
+        backdropFilter="saturate(160%) blur(14px)"
+        border="1px solid"
+        borderColor="whiteAlpha.800"
         borderRadius="2xl"
         p={{ base: 4, md: 5 }}
         boxShadow="soft"
         mb={8}
         position="sticky"
-        top="72px"
+        top="76px"
         zIndex={20}
       >
         <Flex direction={{ base: 'column', md: 'row' }} gap={4} align={{ md: 'center' }} justify="space-between">
@@ -132,5 +143,6 @@ export default function Browse() {
         <ListingGrid listings={filtered} emptyLabel={t('browse.empty')} />
       )}
     </Container>
+    </Box>
   )
 }

@@ -1,8 +1,30 @@
-/* Import the display + body typefaces. Falls back to system fonts if offline. */
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+/* Typefaces — a manifold, characterful set that still loads fast:
+   · Fraunces      — warm, soft display serif for headlines (variable optical size)
+   · Plus Jakarta Sans — friendly geometric sans for body & UI
+   · Caveat        — handwritten accent for kickers / "personal note" moments
+   Falls back to system fonts if offline. */
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..800&family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..800&family=Caveat:wght@500;600;700&display=swap');
 
 * {
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Slow ambient drift for gradient washes (used via className="mh-gradient-drift") */
+@keyframes mh-gradient-drift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.mh-gradient-drift {
+  background-size: 200% 200%;
+  animation: mh-gradient-drift 14s ease-in-out infinite;
 }
 
 /* Respect users who prefer reduced motion — Framer Motion also honours this,

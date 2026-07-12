@@ -32,9 +32,12 @@ export default function MessageBubble({ role, children }) {
           borderRadius="2xl"
           borderBottomLeftRadius={isUser ? '2xl' : 'sm'}
           borderBottomRightRadius={isUser ? 'sm' : '2xl'}
-          bg={isUser ? 'ocean.500' : 'white'}
+          bgGradient={isUser ? 'linear(135deg, ocean.400, ocean.600)' : undefined}
+          bg={isUser ? undefined : 'white'}
           color={isUser ? 'white' : 'ocean.900'}
-          _dark={isUser ? {} : { bg: 'gray.800', color: 'sand.100' }}
+          border={isUser ? undefined : '1px solid'}
+          borderColor={isUser ? undefined : 'ocean.50'}
+          _dark={isUser ? {} : { bg: 'gray.800', color: 'sand.100', borderColor: 'whiteAlpha.200' }}
           boxShadow="soft"
         >
           <Text whiteSpace="pre-wrap" fontSize={{ base: 'sm', md: 'md' }} lineHeight={1.55}>

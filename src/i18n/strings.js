@@ -46,6 +46,11 @@ export const strings = {
   'concierge.seeAll': 'See all matches',
   'concierge.profile': 'What I’ve learned about you',
   'concierge.nugget': 'Good to know',
+  'concierge.meet': 'Meet Isa',
+  'concierge.badge': 'Voice-first AI concierge',
+  'concierge.welcome.voice': 'Speaks & listens',
+  'concierge.welcome.lang': 'In your language',
+  'concierge.welcome.local': 'Knows the coast',
 
   'browse.title': 'Browse homes',
   'browse.subtitle': 'Every property, filterable. Or let the concierge narrow it for you.',
@@ -70,6 +75,16 @@ export const strings = {
   'culture.title': 'Life in the Dominican Republic',
   'culture.subtitle':
     'The honest, useful orientation — the opportunities, the things to weigh, and what to prepare for.',
+  'culture.ask.badge': 'Live AI local expert — ask anything',
+  'culture.ask.title': 'Ask Isa anything about your future home',
+  'culture.ask.subtitle':
+    'Isa is your personal AI local. Visas, cost of living, neighbourhoods, schools, healthcare, hurricanes, the unwritten rules — no question is too small. Ask in any language.',
+  'culture.ask.try': 'Not sure where to start? Try one of these',
+  'culture.ask.placeholder': 'Type any question about life in the DR…',
+  'culture.ask.q1': 'Can foreigners really own a beachfront condo?',
+  'culture.ask.q2': 'What does living in Bávaro cost per month?',
+  'culture.ask.q3': 'How safe is Punta Cana for families?',
+  'culture.ask.q4': 'Do I need residency to rent long-term?',
   'culture.opportunities': 'Opportunities',
   'culture.considerations': 'Consider',
   'culture.prepare': 'Prepare',

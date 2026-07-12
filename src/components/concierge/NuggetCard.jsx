@@ -14,10 +14,11 @@ export default function NuggetCard({ children, emoji = '🌴' }) {
       transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
       borderLeft="4px solid"
       borderColor="palm.400"
-      bg="palm.50"
-      _dark={{ bg: 'whiteAlpha.100' }}
-      borderRadius="lg"
+      bgGradient="linear(135deg, palm.50, #f2fbf1)"
+      _dark={{ bgGradient: 'linear(135deg, whiteAlpha.100, whiteAlpha.50)' }}
+      borderRadius="xl"
       p={4}
+      boxShadow="0 8px 24px -14px rgba(31,158,87,0.35)"
     >
       <HStack align="flex-start" spacing={3}>
         <Text fontSize="xl" aria-hidden>
