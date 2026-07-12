@@ -32,6 +32,7 @@ import VoiceOrb from '../components/concierge/VoiceOrb.jsx'
 import OptionChips from '../components/concierge/OptionChips.jsx'
 import ProfileSummary from '../components/concierge/ProfileSummary.jsx'
 import IsaAvatar from '../components/concierge/IsaAvatar.jsx'
+import QuestionStage from '../components/concierge/QuestionStage.jsx'
 import ListingGrid from '../components/listings/ListingGrid.jsx'
 import TypingDots from '../components/common/TypingDots.jsx'
 import { MotionBox, fadeUp, stagger } from '../components/common/motion.js'
@@ -57,6 +58,13 @@ export default function Concierge() {
   const scrollRef = useRef(null)
   const phaseRef = useRef(phase)
   const stepRef = useRef(stepIndex)
+  // The voice-input controller isn't created until below (it needs
+  // handleFreeAnswer); earlier callbacks reach it through this ref.
+  const voiceCtlRef = useRef(null)
+  // True once the user has explicitly enabled the mic — the gate for
+  // hands-free auto-listening after Isa finishes a question.
+  const micAutoRef = useRef(false)
+
   useEffect(() => {
     phaseRef.current = phase
   }, [phase])
@@ -64,17 +72,46 @@ export default function Concierge() {
     stepRef.current = stepIndex
   }, [stepIndex])
 
+  // Speak, then continue the flow. Falls back to a short pause when TTS is
+  // off or unavailable, and a watchdog keeps the conversation moving even if
+  // a TTS engine never reports the end of an utterance.
   const say = useCallback(
-    (text) => {
-      if (voiceEnabled && synth.supported && text) synth.speak(text, { locale })
+    (text, onEnd) => {
+      if (voiceEnabled && synth.supported && text) {
+        let done = false
+        const once = onEnd
+          ? () => {
+              if (done) return
+              done = true
+              onEnd()
+            }
+          : undefined
+        synth.speak(text, { locale, onEnd: once })
+        if (once) setTimeout(once, Math.min(15000, 2500 + String(text).length * 90))
+      } else if (onEnd) {
+        setTimeout(onEnd, 900)
+      }
     },
     [voiceEnabled, synth, locale],
   )
 
+  // Open the mic hands-free — only mid-discovery, only when the user chose
+  // voice, and never while Isa is still talking (say() calls this on end).
+  // Restricted to the on-device speech-recognition mode: it stops itself on
+  // silence, whereas the Whisper/recorder fallback would record until tapped.
+  const autoListen = useCallback(() => {
+    const v = voiceCtlRef.current
+    if (!v) return
+    if (phaseRef.current !== 'chat') return
+    if (!micAutoRef.current || v.mode !== 'speech' || v.listening) return
+    v.start()
+  }, [])
+
   const pushAssistant = useCallback(
-    (content, { speak = true } = {}) => {
+    (content, { speak = true, onSpoken } = {}) => {
       setMessages((m) => [...m, { id: nextId(), kind: 'assistant', content }])
-      if (speak) say(content)
+      if (speak) say(content, onSpoken)
+      else if (onSpoken) setTimeout(onSpoken, 400)
     },
     [say],
   )
@@ -88,16 +125,23 @@ export default function Concierge() {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' })
   }, [messages, thinking, phase])
 
+  // Silence Isa when the visitor navigates away mid-sentence.
+  useEffect(() => () => synth.cancel(), [synth])
+
   const currentStep = discoverySchema[stepIndex]
 
+  // Ask a discovery question. The words live on the QuestionStage (handwritten,
+  // beside the imagery) rather than in the transcript — the voice leads. When
+  // Isa finishes speaking, the mic opens by itself.
   const askStep = useCallback(
     (i) => {
       const step = discoverySchema[i]
       if (!step) return
+      voiceCtlRef.current?.stop() // never listen to our own voice
       const text = `${step.question} ${step.subtitle || ''}`.trim()
-      pushAssistant(text)
+      say(text, autoListen)
     },
-    [pushAssistant],
+    [say, autoListen],
   )
 
   const finishFlow = useCallback(
@@ -145,13 +189,14 @@ export default function Concierge() {
       patchProfile(patch)
       const updated = { ...profile, ...patch }
 
-      if (reply) pushAssistant(reply)
       const primary = step.options.find((o) => o.value === values[0])
       pushNugget(primary?.nugget, primary?.emoji)
       if (insight) pushNugget(insight, '💡')
 
       const idx = stepRef.current
-      advance(idx, updated)
+      // Let Isa finish her reaction before she asks the next question.
+      if (reply) pushAssistant(reply, { onSpoken: () => advance(idx, updated) })
+      else advance(idx, updated)
     },
     [patchProfile, profile, pushAssistant, pushNugget, advance],
   )
@@ -208,6 +253,7 @@ export default function Concierge() {
           pushAssistant(
             data.reply ||
               (language === 'es' ? '¿Podrías decirlo de otra forma?' : 'Could you say that another way?'),
+            { onSpoken: autoListen },
           )
         } else {
           applyMatch(step, matched, { reply: data.reply, insight: data.insight })
@@ -222,6 +268,7 @@ export default function Concierge() {
         else
           pushAssistant(
             language === 'es' ? 'No estoy segura — ¿puedes elegir una opción?' : "I'm not sure — could you pick an option?",
+            { onSpoken: autoListen },
           )
       } finally {
         setThinking(false)
@@ -231,6 +278,7 @@ export default function Concierge() {
   )
 
   const voice = useVoiceInput({ lang: locale, onFinal: handleFreeAnswer })
+  voiceCtlRef.current = voice
 
   const startConversation = useCallback(
     async (withMic) => {
@@ -239,8 +287,10 @@ export default function Concierge() {
       setResults(null)
       setStepIndex(0)
       setPhase('chat')
+      micAutoRef.current = false
       if (withMic) {
         const ok = await voice.requestPermission()
+        micAutoRef.current = ok
         if (!ok)
           toast({
             title: t('concierge.mic.skip'),
@@ -249,9 +299,9 @@ export default function Concierge() {
             isClosable: true,
           })
       }
+      // One natural breath: intro → first question → mic opens by itself.
       const intro = t('concierge.intro')
-      pushAssistant(intro)
-      setTimeout(() => askStep(0), 700)
+      pushAssistant(intro, { onSpoken: () => askStep(0) })
     },
     [resetProfile, voice, toast, t, pushAssistant, askStep],
   )
@@ -259,6 +309,7 @@ export default function Concierge() {
   const restart = useCallback(() => {
     synth.cancel()
     voice.stop()
+    micAutoRef.current = false
     setPhase('welcome')
     setMessages([])
     setResults(null)
@@ -388,8 +439,21 @@ export default function Concierge() {
               </Box>
             </Flex>
 
-            {/* Conversation stream */}
-            <Box ref={scrollRef} maxH={{ base: '46vh', md: '50vh' }} overflowY="auto" px={{ base: 4, md: 6 }} py={5}>
+            {/* The matter at hand — imagery first, Isa's words handwritten beside it */}
+            {phase === 'chat' && currentStep && (
+              <Box px={{ base: 4, md: 6 }} pt={5} pb={2}>
+                <QuestionStage step={currentStep} speaking={synth.speaking} listening={voice.listening} />
+              </Box>
+            )}
+
+            {/* Conversation stream — the secondary written trace */}
+            <Box
+              ref={scrollRef}
+              maxH={phase === 'chat' ? { base: '24vh', md: '26vh' } : { base: '46vh', md: '50vh' }}
+              overflowY="auto"
+              px={{ base: 4, md: 6 }}
+              py={4}
+            >
               <VStack align="stretch" spacing={4}>
                 {messages.map((m) =>
                   m.kind === 'nugget' ? (

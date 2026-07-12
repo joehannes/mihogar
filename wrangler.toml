@@ -33,9 +33,9 @@ binding = "AI"
 #
 # Until KV is bound the site still runs on bundled seed data (see docs/DEPLOY.md).
 #
-# [[kv_namespaces]]
-# binding = "LISTINGS"
-# id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+[[kv_namespaces]]
+binding = "LISTING"
+id = "44e6536ad7d64d60b848fb16d274fff0"
 
 [vars]
 # The admin console password. Override this in the Cloudflare dashboard

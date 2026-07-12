@@ -29,6 +29,9 @@ import { languages } from '../i18n/strings.js'
 import { useSpeechSynthesis } from '../hooks/useSpeechSynthesis.js'
 import Gallery from '../components/listings/Gallery.jsx'
 import AmenityChips from '../components/listings/AmenityChips.jsx'
+import IsaAvatar from '../components/concierge/IsaAvatar.jsx'
+import TypingDots from '../components/common/TypingDots.jsx'
+import { DotGrid } from '../components/decor/Patterns.jsx'
 import { MotionBox, fadeUp } from '../components/common/motion.js'
 
 export default function ListingPage() {
@@ -107,8 +110,25 @@ export default function ListingPage() {
 
   const why = explainFit(listing, profile)
 
+  const facts = [
+    { label: 'Type', value: typeLabel(listing.type) },
+    { label: 'Bedrooms', value: listing.beds || null },
+    { label: 'Bathrooms', value: listing.baths || null },
+    { label: 'Living area', value: listing.sizeM2 ? `${listing.sizeM2} m²` : null },
+    { label: 'Lot', value: listing.lotM2 ? `${listing.lotM2} m²` : null },
+    { label: 'Year built', value: listing.yearBuilt || null },
+    { label: 'HOA / month', value: listing.hoaMonthly ? `$${listing.hoaMonthly}` : null },
+    { label: 'Area', value: areaMeta[listing.area] || listing.area },
+  ].filter((f) => f.value)
+
   return (
-    <Container maxW="1100px" px={{ base: 4, md: 6 }} py={{ base: 6, md: 10 }}>
+    <Box
+      position="relative"
+      bgGradient="linear(180deg, #e6fbfd 0%, #fdfaf3 380px)"
+      _dark={{ bgGradient: 'linear(180deg, #0d3f47 0%, var(--chakra-colors-gray-900) 380px)' }}
+    >
+      <DotGrid />
+    <Container maxW="1100px" px={{ base: 4, md: 6 }} py={{ base: 6, md: 10 }} position="relative">
       <Button as={RouterLink} to="/browse" variant="ghost" size="sm" leftIcon={<FiArrowLeft />} mb={5}>
         {t('listing.back')}
       </Button>
@@ -194,58 +214,102 @@ export default function ListingPage() {
               {listing.description}
             </Text>
 
+            {/* Facts grid */}
+            <Grid templateColumns={{ base: '1fr 1fr', sm: 'repeat(4, 1fr)' }} gap={3} mt={8}>
+              {facts.map((f) => (
+                <Box
+                  key={f.label}
+                  bg="white"
+                  _dark={{ bg: 'whiteAlpha.100', borderColor: 'whiteAlpha.200' }}
+                  border="1px solid"
+                  borderColor="ocean.50"
+                  borderRadius="xl"
+                  px={3}
+                  py={2.5}
+                >
+                  <Text fontSize="2xs" textTransform="uppercase" letterSpacing="0.08em" color="gray.500" fontWeight={700}>
+                    {f.label}
+                  </Text>
+                  <Text fontWeight={700} color="ocean.800" _dark={{ color: 'sand.100' }} fontSize="sm" mt={0.5}>
+                    {f.value}
+                  </Text>
+                </Box>
+              ))}
+            </Grid>
+
             <Heading size="sm" mt={8} mb={3}>
               {t('listing.amenities')}
             </Heading>
             <AmenityChips amenities={listing.amenities} />
           </GridItem>
 
-          {/* Ask the concierge */}
+          {/* Ask Isa about this home */}
           <GridItem>
-            <Box bg="white" _dark={{ bg: 'gray.800' }} borderRadius="2xl" p={5} boxShadow="soft" position="sticky" top="88px">
-              <HStack mb={3}>
-                <Text fontSize="xl">🌺</Text>
-                <Heading size="sm">{t('listing.ask')}</Heading>
-              </HStack>
-              <form onSubmit={doAsk}>
-                <HStack>
-                  <Input
-                    value={ask}
-                    onChange={(e) => setAsk(e.target.value)}
-                    placeholder={t('concierge.type')}
-                    borderRadius="full"
-                    bg="sand.50"
-                    _dark={{ bg: 'whiteAlpha.100' }}
-                  />
-                  <IconButton type="submit" aria-label={t('concierge.send')} icon={<FiSend />} variant="coral" borderRadius="full" isDisabled={!ask.trim() || asking} />
-                </HStack>
-              </form>
-              {(asking || answer) && (
-                <Box mt={4} p={4} borderRadius="lg" bg="ocean.50" _dark={{ bg: 'whiteAlpha.100' }}>
-                  {asking ? (
-                    <Text color="gray.500">{t('concierge.thinking')}</Text>
-                  ) : (
-                    <VStack align="stretch" spacing={2}>
-                      <Text fontSize="sm" color="ocean.900" _dark={{ color: 'sand.100' }} lineHeight={1.6}>
-                        {answer}
-                      </Text>
-                      {synth.supported && voiceEnabled && (
-                        <Button size="xs" variant="ghostLine" leftIcon={<FiVolume2 />} alignSelf="flex-start" onClick={() => synth.speak(answer, { locale })}>
-                          Replay
-                        </Button>
-                      )}
-                    </VStack>
-                  )}
+            <Box
+              bgGradient="linear(160deg, ocean.900, #0c4a54)"
+              color="sand.100"
+              borderRadius="2xl"
+              p={5}
+              boxShadow="lifted"
+              position="sticky"
+              top="88px"
+              overflow="hidden"
+            >
+              <Box aria-hidden position="absolute" top="-40px" right="-40px" w="160px" h="160px" borderRadius="full" bgGradient="radial(rgba(255,154,120,0.35), transparent 70%)" filter="blur(10px)" pointerEvents="none" />
+              <HStack mb={1} spacing={3} position="relative">
+                <IsaAvatar size="44px" fontSize="lg" pulse={false} />
+                <Box>
+                  <Heading size="sm">{t('listing.ask')}</Heading>
+                  <Text fontFamily="accent" fontSize="md" color="coral.300">
+                    Isa knows this home
+                  </Text>
                 </Box>
-              )}
-              <Divider my={4} />
-              <Button as={RouterLink} to="/concierge" variant="soft" size="sm" w="100%">
-                {t('nav.concierge')}
-              </Button>
+              </HStack>
+              <Box mt={4} position="relative">
+                <form onSubmit={doAsk}>
+                  <HStack>
+                    <Input
+                      value={ask}
+                      onChange={(e) => setAsk(e.target.value)}
+                      placeholder={t('concierge.type')}
+                      borderRadius="full"
+                      bg="whiteAlpha.200"
+                      border="1px solid"
+                      borderColor="whiteAlpha.300"
+                      _placeholder={{ color: 'whiteAlpha.700' }}
+                      _focus={{ borderColor: 'coral.300', boxShadow: '0 0 0 2px rgba(255,154,120,0.35)' }}
+                    />
+                    <IconButton type="submit" aria-label={t('concierge.send')} icon={<FiSend />} variant="coral" borderRadius="full" isDisabled={!ask.trim() || asking} />
+                  </HStack>
+                </form>
+                {(asking || answer) && (
+                  <MotionBox initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} mt={4} p={4} borderRadius="xl" bg="whiteAlpha.200">
+                    {asking ? (
+                      <TypingDots color="rgba(255,255,255,0.85)" />
+                    ) : (
+                      <VStack align="stretch" spacing={2}>
+                        <Text fontSize="sm" lineHeight={1.6}>
+                          {answer}
+                        </Text>
+                        {synth.supported && voiceEnabled && (
+                          <Button size="xs" variant="glass" leftIcon={<FiVolume2 />} alignSelf="flex-start" onClick={() => synth.speak(answer, { locale })}>
+                            Replay
+                          </Button>
+                        )}
+                      </VStack>
+                    )}
+                  </MotionBox>
+                )}
+                <Divider my={4} borderColor="whiteAlpha.300" />
+                <Button as={RouterLink} to="/concierge" variant="glass" size="sm" w="100%">
+                  {t('nav.concierge')}
+                </Button>
+              </Box>
             </Box>
           </GridItem>
         </Grid>
       </Box>
     </Container>
+    </Box>
   )
 }

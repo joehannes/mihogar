@@ -10,6 +10,7 @@ const factory = (tag) =>
   })
 
 export const MotionBox = factory('div')
+export const MotionButton = factory('button')
 export const MotionFlex = factory('div')
 export const MotionStack = factory('div')
 export const MotionHeading = factory('h2')

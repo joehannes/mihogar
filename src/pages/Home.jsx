@@ -6,6 +6,7 @@ import { useListings } from '../hooks/useListings.js'
 import { MotionBox, MotionText, fadeUp, stagger, slideInLeft, slideInRight, viewportOnce } from '../components/common/motion.js'
 import SectionHeading from '../components/common/SectionHeading.jsx'
 import ListingGrid from '../components/listings/ListingGrid.jsx'
+import IsaAvatar from '../components/concierge/IsaAvatar.jsx'
 import SectionDivider from '../components/decor/SectionDivider.jsx'
 import { DotGrid, WaveLines, FloatingBlob, PalmFrond, SunBurst } from '../components/decor/Patterns.jsx'
 import { cultureGuide } from '../data/cultureGuide.js'
@@ -102,6 +103,39 @@ export default function Home() {
             <MotionText variants={fadeUp} mt={7} fontSize="sm" color="gray.500" letterSpacing="0.04em">
               {t('hero.trust')}
             </MotionText>
+
+            {/* Isa says hello — her face and voice, one tap away */}
+            <MotionBox variants={fadeUp} mt={9} display="flex" justifyContent="center">
+              <MotionBox whileHover={{ y: -4, rotate: -1 }} transition={{ type: 'spring', stiffness: 260, damping: 18 }}>
+                <HStack
+                  as={RouterLink}
+                  to="/concierge"
+                  spacing={3}
+                  bg="whiteAlpha.800"
+                  _dark={{ bg: 'whiteAlpha.100', borderColor: 'whiteAlpha.300' }}
+                  backdropFilter="blur(12px)"
+                  border="1px solid"
+                  borderColor="coral.100"
+                  borderRadius="full"
+                  pl={2}
+                  pr={5}
+                  py={2}
+                  boxShadow="coralGlow"
+                  _hover={{ textDecoration: 'none' }}
+                  transform="rotate(-1deg)"
+                >
+                  <IsaAvatar size="44px" fontSize="lg" />
+                  <Box textAlign="left" lineHeight={1.1}>
+                    <Text fontFamily="accent" fontSize="xl" color="ocean.800" _dark={{ color: 'sand.100' }}>
+                      {t('home.isa.note')}
+                    </Text>
+                    <Text fontSize="xs" color="coral.500" fontWeight={700}>
+                      {t('home.isa.cta')}
+                    </Text>
+                  </Box>
+                </HStack>
+              </MotionBox>
+            </MotionBox>
           </MotionBox>
 
           {/* value props */}

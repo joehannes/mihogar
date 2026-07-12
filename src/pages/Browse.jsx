@@ -25,6 +25,76 @@ import { MotionBox, fadeUp } from '../components/common/motion.js'
 
 const TYPES = ['villa', 'condo', 'apartment', 'house', 'penthouse']
 
+// Lifestyle presets: one very human tap that sets a whole compound filter.
+// Each `match` reads the semantic fields the AI matching also uses, so the
+// result is "homes for my situation", not a form full of dropdowns.
+const PRESETS = [
+  {
+    id: 'sand',
+    emoji: '🌊',
+    labelKey: 'browse.preset.sand',
+    tagKey: 'browse.preset.sand.tag',
+    gradient: 'linear(135deg, ocean.300, ocean.500)',
+    match: (l) => (l.vibe || []).includes('beachfront'),
+  },
+  {
+    id: 'family',
+    emoji: '👨‍👩‍👧',
+    labelKey: 'browse.preset.family',
+    tagKey: 'browse.preset.family.tag',
+    gradient: 'linear(135deg, coral.300, coral.500)',
+    match: (l) => (l.household || []).includes('family') && l.beds >= 2,
+  },
+  {
+    id: 'laptop',
+    emoji: '💻',
+    labelKey: 'browse.preset.laptop',
+    tagKey: 'browse.preset.laptop.tag',
+    gradient: 'linear(135deg, palm.300, palm.500)',
+    match: (l) => (l.vibe || []).includes('remote-work') && (l.amenities || []).includes('wifi'),
+  },
+  {
+    id: 'sunset',
+    emoji: '🌅',
+    labelKey: 'browse.preset.sunset',
+    tagKey: 'browse.preset.sunset.tag',
+    gradient: 'linear(135deg, sand.300, coral.400)',
+    match: (l) => (l.household || []).includes('retiree'),
+  },
+  {
+    id: 'invest',
+    emoji: '📈',
+    labelKey: 'browse.preset.invest',
+    tagKey: 'browse.preset.invest.tag',
+    gradient: 'linear(135deg, ocean.400, palm.500)',
+    match: (l) => (l.intentFit || []).includes('invest') && l.transaction === 'sale',
+  },
+  {
+    id: 'starter',
+    emoji: '🌱',
+    labelKey: 'browse.preset.starter',
+    tagKey: 'browse.preset.starter.tag',
+    gradient: 'linear(135deg, palm.400, ocean.500)',
+    match: (l) => l.budgetTier === 'value',
+  },
+  {
+    id: 'luxury',
+    emoji: '💎',
+    labelKey: 'browse.preset.luxury',
+    tagKey: 'browse.preset.luxury.tag',
+    gradient: 'linear(135deg, ocean.600, ocean.900)',
+    match: (l) => l.budgetTier === 'luxury',
+  },
+  {
+    id: 'try',
+    emoji: '🧳',
+    labelKey: 'browse.preset.try',
+    tagKey: 'browse.preset.try.tag',
+    gradient: 'linear(135deg, sand.400, sand.600)',
+    match: (l) => l.transaction === 'rent' && (l.amenities || []).includes('furnished'),
+  },
+]
+
 export default function Browse() {
   const { t, profile } = useApp()
   const { listings, loading } = useListings()
@@ -32,14 +102,17 @@ export default function Browse() {
   const [area, setArea] = useState('all')
   const [type, setType] = useState('all')
   const [matched, setMatched] = useState(false)
+  const [preset, setPreset] = useState(null)
 
   const hasProfile = Object.keys(profile || {}).length > 0
+  const activePreset = PRESETS.find((p) => p.id === preset) || null
 
   const filtered = useMemo(() => {
     let list = listings.filter((l) => {
       if (txn !== 'all' && l.transaction !== txn) return false
       if (area !== 'all' && l.area !== area) return false
       if (type !== 'all' && l.type !== type) return false
+      if (activePreset && !activePreset.match(l)) return false
       return true
     })
     if (matched && hasProfile) {
@@ -48,7 +121,7 @@ export default function Browse() {
         .map((l) => ({ ...l, why: explainFit(l, profile) }))
     }
     return list
-  }, [listings, txn, area, type, matched, hasProfile, profile])
+  }, [listings, txn, area, type, matched, hasProfile, profile, activePreset])
 
   const areas = useMemo(() => [...new Set(listings.map((l) => l.area))], [listings])
 
@@ -67,6 +140,54 @@ export default function Browse() {
         <Text color="ocean.700" _dark={{ color: 'sand.200' }} mt={3} maxW="560px">
           {t('browse.subtitle')}
         </Text>
+      </MotionBox>
+
+      {/* Lifestyle presets — one human tap, a whole filter */}
+      <MotionBox variants={fadeUp} initial="hidden" animate="show" mb={6}>
+        <Text fontFamily="accent" fontSize="xl" color="ocean.700" _dark={{ color: 'sand.200' }} mb={3}>
+          {t('browse.presets.title')}
+        </Text>
+        <Wrap spacing={2.5}>
+          {PRESETS.map((p) => {
+            const active = preset === p.id
+            return (
+              <WrapItem key={p.id}>
+                <MotionBox whileHover={{ y: -2 }} whileTap={{ scale: 0.96 }}>
+                  <Button
+                    size="sm"
+                    onClick={() => setPreset(active ? null : p.id)}
+                    borderRadius="full"
+                    fontWeight={600}
+                    px={4}
+                    leftIcon={<Text as="span">{p.emoji}</Text>}
+                    variant="unstyled"
+                    display="inline-flex"
+                    alignItems="center"
+                    h={9}
+                    bgGradient={active ? p.gradient : undefined}
+                    bg={active ? undefined : 'whiteAlpha.800'}
+                    color={active ? 'white' : 'ocean.700'}
+                    border="1px solid"
+                    borderColor={active ? 'transparent' : 'ocean.100'}
+                    boxShadow={active ? 'glow' : 'none'}
+                    _dark={active ? {} : { bg: 'whiteAlpha.100', color: 'sand.100', borderColor: 'whiteAlpha.300' }}
+                    _hover={active ? {} : { borderColor: 'ocean.300' }}
+                    transition="all 0.2s"
+                  >
+                    {t(p.labelKey)}
+                  </Button>
+                </MotionBox>
+              </WrapItem>
+            )
+          })}
+        </Wrap>
+        {activePreset && (
+          <MotionBox initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} mt={3}>
+            <Text fontSize="sm" color="ocean.600" _dark={{ color: 'sand.300' }}>
+              {activePreset.emoji} {t(activePreset.tagKey)}
+            </Text>
+          </MotionBox>
+        )}
       </MotionBox>
 
       {/* Filters — frosted rail that floats with you */}

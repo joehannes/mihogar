@@ -1,5 +1,6 @@
 import { Flex, Box, Text } from '@chakra-ui/react'
 import { MotionBox } from '../common/motion.js'
+import IsaAvatar from './IsaAvatar.jsx'
 
 export default function MessageBubble({ role, children }) {
   const isUser = role === 'user'
@@ -10,21 +11,7 @@ export default function MessageBubble({ role, children }) {
       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
     >
       <Flex justify={isUser ? 'flex-end' : 'flex-start'} align="flex-end" gap={2}>
-        {!isUser && (
-          <Flex
-            w={9}
-            h={9}
-            flexShrink={0}
-            align="center"
-            justify="center"
-            borderRadius="full"
-            bgGradient="linear(135deg, coral.300, coral.500)"
-            fontSize="lg"
-            boxShadow="coralGlow"
-          >
-            🌺
-          </Flex>
-        )}
+        {!isUser && <IsaAvatar size="36px" fontSize="lg" pulse={false} />}
         <Box
           maxW="82%"
           px={4}

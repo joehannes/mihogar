@@ -193,11 +193,7 @@ export default function Culture() {
                     maxW="85%"
                   >
                     <HStack align="flex-end" spacing={2} flexDirection={m.role === 'user' ? 'row-reverse' : 'row'}>
-                      {m.role !== 'user' && (
-                        <Flex w={8} h={8} flexShrink={0} align="center" justify="center" borderRadius="full" bgGradient="linear(135deg, coral.300, coral.500)" fontSize="md">
-                          🌺
-                        </Flex>
-                      )}
+                      {m.role !== 'user' && <IsaAvatar size="32px" fontSize="md" pulse={false} />}
                       <Box
                         bgGradient={m.role === 'user' ? 'linear(135deg, ocean.400, ocean.600)' : undefined}
                         bg={m.role === 'user' ? undefined : 'whiteAlpha.200'}

@@ -44,9 +44,16 @@ export function useSpeechSynthesis() {
     setSpeaking(false)
   }, [supported])
 
+  // `onEnd` fires once the utterance has actually finished playing — the hook
+  // for "speak, then listen" conversational flows. It is NOT fired when the
+  // utterance is cut short by a newer speak()/cancel(), so an interrupted
+  // sentence never double-advances the flow.
   const speak = useCallback(
-    (text, { locale = 'en-US', rate = 1, pitch = 1 } = {}) => {
-      if (!supported || !text) return
+    (text, { locale = 'en-US', rate = 1, pitch = 1, onEnd } = {}) => {
+      if (!supported || !text) {
+        onEnd?.()
+        return
+      }
       window.speechSynthesis.cancel()
       const u = new SpeechSynthesisUtterance(String(text))
       const v = pickVoice(locale)
@@ -55,8 +62,14 @@ export function useSpeechSynthesis() {
       u.rate = rate
       u.pitch = pitch
       u.onstart = () => setSpeaking(true)
-      u.onend = () => setSpeaking(false)
-      u.onerror = () => setSpeaking(false)
+      u.onend = () => {
+        setSpeaking(false)
+        onEnd?.()
+      }
+      u.onerror = (e) => {
+        setSpeaking(false)
+        if (e.error !== 'interrupted' && e.error !== 'canceled') onEnd?.()
+      }
       utterRef.current = u
       window.speechSynthesis.speak(u)
     },

@@ -3,6 +3,7 @@ import { Box, Flex, Spinner } from '@chakra-ui/react'
 import { Outlet, ScrollRestoration } from 'react-router-dom'
 import Navbar from './Navbar.jsx'
 import Footer from './Footer.jsx'
+import WelcomeGuide from '../common/WelcomeGuide.jsx'
 
 function RouteFallback() {
   return (
@@ -22,6 +23,7 @@ export default function Layout() {
         </Suspense>
       </Box>
       <Footer />
+      <WelcomeGuide />
       <ScrollRestoration />
     </Box>
   )

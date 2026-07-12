@@ -173,16 +173,24 @@ export default function Admin() {
 
   if (!authed) {
     return (
+      <Box
+        minH="70vh"
+        bgGradient="linear(180deg, #e6fbfd, #fdfaf3)"
+        _dark={{ bgGradient: 'linear(180deg, #0d3f47, var(--chakra-colors-gray-900))' }}
+      >
       <Container maxW="440px" px={4} py={{ base: 16, md: 24 }}>
         <MotionBox
           variants={fadeUp}
           initial="hidden"
           animate="show"
-          bg="white"
-          _dark={{ bg: 'gray.800' }}
+          bg="whiteAlpha.800"
+          _dark={{ bg: 'blackAlpha.500', borderColor: 'whiteAlpha.200' }}
+          backdropFilter="blur(16px)"
+          border="1px solid"
+          borderColor="whiteAlpha.800"
           borderRadius="3xl"
           p={8}
-          boxShadow="soft"
+          boxShadow="lifted"
           textAlign="center"
         >
           <Text fontSize="4xl" mb={2}>
@@ -217,6 +225,7 @@ export default function Admin() {
           </form>
         </MotionBox>
       </Container>
+      </Box>
     )
   }
 
@@ -224,6 +233,9 @@ export default function Admin() {
     <Container maxW="1100px" px={{ base: 4, md: 6 }} py={{ base: 8, md: 12 }}>
       <Flex justify="space-between" align="center" mb={6} flexWrap="wrap" gap={3}>
         <Box>
+          <Text fontFamily="accent" fontSize="xl" color="coral.400" lineHeight={1}>
+            Mi Hogar backstage
+          </Text>
           <Heading size="lg">{t('admin.title')}</Heading>
           <Text color="gray.500" fontSize="sm">
             {t('admin.subtitle')}

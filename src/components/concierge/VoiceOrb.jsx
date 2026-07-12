@@ -1,6 +1,6 @@
 import { Box, Flex, Text, VStack } from '@chakra-ui/react'
 import { FiMic, FiMicOff } from 'react-icons/fi'
-import { MotionBox } from '../common/motion.js'
+import { MotionBox, MotionButton } from '../common/motion.js'
 
 // The tap-to-speak orb. Calm when idle (slow breathing glow), a living double
 // pulse while listening, a spinning gradient halo while the AI is thinking.
@@ -65,8 +65,7 @@ export default function VoiceOrb({ listening, thinking, disabled, supported, onC
             transition={{ duration: 1.6, repeat: Infinity, ease: 'linear' }}
           />
         )}
-        <MotionBox
-          as="button"
+        <MotionButton
           type="button"
           onClick={disabled ? undefined : onClick}
           disabled={disabled}
@@ -88,7 +87,7 @@ export default function VoiceOrb({ listening, thinking, disabled, supported, onC
           <Flex align="center" justify="center" w="100%" h="100%" fontSize="3xl">
             {supported ? <FiMic /> : <FiMicOff />}
           </Flex>
-        </MotionBox>
+        </MotionButton>
       </Box>
       <Text fontSize="sm" color="ocean.700" _dark={{ color: 'sand.200' }} fontWeight={600} minH="20px">
         {label}
