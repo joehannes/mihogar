@@ -93,6 +93,54 @@ const PRESETS = [
     gradient: 'linear(135deg, sand.400, sand.600)',
     match: (l) => l.transaction === 'rent' && (l.amenities || []).includes('furnished'),
   },
+  {
+    id: 'pets',
+    emoji: '🐾',
+    labelKey: 'browse.preset.pets',
+    tagKey: 'browse.preset.pets.tag',
+    gradient: 'linear(135deg, sand.500, palm.600)',
+    match: (l) => (l.amenities || []).includes('pet-friendly'),
+  },
+  {
+    id: 'pool',
+    emoji: '🏊',
+    labelKey: 'browse.preset.pool',
+    tagKey: 'browse.preset.pool.tag',
+    gradient: 'linear(135deg, ocean.300, ocean.600)',
+    match: (l) => (l.amenities || []).some((a) => a === 'private-pool' || a === 'shared-pool'),
+  },
+  {
+    id: 'schools',
+    emoji: '🎓',
+    labelKey: 'browse.preset.schools',
+    tagKey: 'browse.preset.schools.tag',
+    gradient: 'linear(135deg, coral.400, sand.500)',
+    match: (l) => (l.amenities || []).includes('near-schools'),
+  },
+  {
+    id: 'car',
+    emoji: '🚗',
+    labelKey: 'browse.preset.car',
+    tagKey: 'browse.preset.car.tag',
+    gradient: 'linear(135deg, ocean.500, ocean.800)',
+    match: (l) => (l.amenities || []).some((a) => a === 'parking' || a === 'garage'),
+  },
+  {
+    id: 'turnkey',
+    emoji: '🛋️',
+    labelKey: 'browse.preset.turnkey',
+    tagKey: 'browse.preset.turnkey.tag',
+    gradient: 'linear(135deg, coral.300, sand.400)',
+    match: (l) => (l.amenities || []).includes('furnished'),
+  },
+  {
+    id: 'golf',
+    emoji: '⛳',
+    labelKey: 'browse.preset.golf',
+    tagKey: 'browse.preset.golf.tag',
+    gradient: 'linear(135deg, palm.400, palm.700)',
+    match: (l) => (l.amenities || []).includes('golf-view') || (l.vibe || []).includes('golf-resort'),
+  },
 ]
 
 export default function Browse() {
@@ -102,17 +150,21 @@ export default function Browse() {
   const [area, setArea] = useState('all')
   const [type, setType] = useState('all')
   const [matched, setMatched] = useState(false)
-  const [preset, setPreset] = useState(null)
+  const [presetIds, setPresetIds] = useState([])
 
   const hasProfile = Object.keys(profile || {}).length > 0
-  const activePreset = PRESETS.find((p) => p.id === preset) || null
+  const activePresets = PRESETS.filter((p) => presetIds.includes(p.id))
+  const togglePreset = (id) =>
+    setPresetIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
 
   const filtered = useMemo(() => {
     let list = listings.filter((l) => {
       if (txn !== 'all' && l.transaction !== txn) return false
       if (area !== 'all' && l.area !== area) return false
       if (type !== 'all' && l.type !== type) return false
-      if (activePreset && !activePreset.match(l)) return false
+      // Multi-select presets combine with AND: the home must fit every
+      // selected life situation ("pool" + "pets" + "near schools"…).
+      if (activePresets.length && !activePresets.every((p) => p.match(l))) return false
       return true
     })
     if (matched && hasProfile) {
@@ -121,7 +173,8 @@ export default function Browse() {
         .map((l) => ({ ...l, why: explainFit(l, profile) }))
     }
     return list
-  }, [listings, txn, area, type, matched, hasProfile, profile, activePreset])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listings, txn, area, type, matched, hasProfile, profile, presetIds])
 
   const areas = useMemo(() => [...new Set(listings.map((l) => l.area))], [listings])
 
@@ -149,13 +202,13 @@ export default function Browse() {
         </Text>
         <Wrap spacing={2.5}>
           {PRESETS.map((p) => {
-            const active = preset === p.id
+            const active = presetIds.includes(p.id)
             return (
               <WrapItem key={p.id}>
                 <MotionBox whileHover={{ y: -2 }} whileTap={{ scale: 0.96 }}>
                   <Button
                     size="sm"
-                    onClick={() => setPreset(active ? null : p.id)}
+                    onClick={() => togglePreset(p.id)}
                     borderRadius="full"
                     fontWeight={600}
                     px={4}
@@ -181,11 +234,18 @@ export default function Browse() {
             )
           })}
         </Wrap>
-        {activePreset && (
+        {activePresets.length > 0 && (
           <MotionBox initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} mt={3}>
-            <Text fontSize="sm" color="ocean.600" _dark={{ color: 'sand.300' }}>
-              {activePreset.emoji} {t(activePreset.tagKey)}
-            </Text>
+            {activePresets.map((p) => (
+              <Text key={p.id} fontSize="sm" color="ocean.600" _dark={{ color: 'sand.300' }}>
+                {p.emoji} {t(p.tagKey)}
+              </Text>
+            ))}
+            {activePresets.length > 1 && (
+              <Text fontSize="xs" color="gray.500" mt={1}>
+                {t('browse.presets.and')}
+              </Text>
+            )}
           </MotionBox>
         )}
       </MotionBox>

@@ -14,10 +14,10 @@ import {
   Divider,
   Input,
   IconButton,
-  useToast,
   Skeleton,
 } from '@chakra-ui/react'
-import { FiMapPin, FiArrowLeft, FiSend, FiVolume2 } from 'react-icons/fi'
+import { FiMapPin, FiArrowLeft, FiSend, FiVolume2, FiMail, FiMic, FiMicOff } from 'react-icons/fi'
+import { FaWhatsapp } from 'react-icons/fa'
 import { Link as RouterLink, useParams } from 'react-router-dom'
 import { useApp } from '../context/AppContext.jsx'
 import { fetchListing } from '../lib/api.js'
@@ -26,7 +26,9 @@ import { seedListings, areaMeta } from '../data/seedListings.js'
 import { formatPrice, priceSuffix, typeLabel } from '../lib/format.js'
 import { explainFit } from '../lib/matching.js'
 import { languages } from '../i18n/strings.js'
+import { waLink, mailtoLink } from '../config.js'
 import { useSpeechSynthesis } from '../hooks/useSpeechSynthesis.js'
+import { useVoiceInput } from '../hooks/useVoiceInput.js'
 import Gallery from '../components/listings/Gallery.jsx'
 import AmenityChips from '../components/listings/AmenityChips.jsx'
 import IsaAvatar from '../components/concierge/IsaAvatar.jsx'
@@ -37,7 +39,6 @@ import { MotionBox, fadeUp } from '../components/common/motion.js'
 export default function ListingPage() {
   const { id } = useParams()
   const { t, profile, language, voiceEnabled } = useApp()
-  const toast = useToast()
   const synth = useSpeechSynthesis()
   const locale = useMemo(() => languages.find((l) => l.code === language)?.speech || 'en-US', [language])
 
@@ -59,9 +60,8 @@ export default function ListingPage() {
     }
   }, [id])
 
-  const doAsk = async (e) => {
-    e?.preventDefault?.()
-    const q = ask.trim()
+  const askIsa = async (raw) => {
+    const q = String(raw ?? ask).trim()
     if (!q || !listing) return
     setAsk('')
     setAsking(true)
@@ -81,6 +81,13 @@ export default function ListingPage() {
       setAsking(false)
     }
   }
+  const doAsk = (e) => {
+    e?.preventDefault?.()
+    askIsa()
+  }
+
+  // Speak your question about this exact home.
+  const voice = useVoiceInput({ lang: locale, onFinal: askIsa })
 
   if (loading) {
     return (
@@ -183,22 +190,7 @@ export default function ListingPage() {
               </Text>
             </Box>
 
-            <Button
-              mt={5}
-              w="100%"
-              variant="coral"
-              onClick={() =>
-                toast({
-                  title: t('listing.enquire'),
-                  description: 'Add your agency’s contact flow here (email / WhatsApp).',
-                  status: 'info',
-                  duration: 3000,
-                  isClosable: true,
-                })
-              }
-            >
-              {t('listing.enquire')}
-            </Button>
+            <EnquiryCard listing={listing} />
           </MotionBox>
         </GridItem>
       </Grid>
@@ -268,14 +260,24 @@ export default function ListingPage() {
               <Box mt={4} position="relative">
                 <form onSubmit={doAsk}>
                   <HStack>
+                    {voice.supported && (
+                      <IconButton
+                        aria-label={t('concierge.speak')}
+                        icon={voice.listening ? <FiMicOff /> : <FiMic />}
+                        variant={voice.listening ? 'coral' : 'glass'}
+                        borderRadius="full"
+                        onClick={() => (voice.listening ? voice.stop() : voice.start())}
+                        isDisabled={asking}
+                      />
+                    )}
                     <Input
                       value={ask}
                       onChange={(e) => setAsk(e.target.value)}
-                      placeholder={t('concierge.type')}
+                      placeholder={voice.listening ? `🎙 ${voice.interim || t('concierge.listening')}` : t('concierge.type')}
                       borderRadius="full"
                       bg="whiteAlpha.200"
                       border="1px solid"
-                      borderColor="whiteAlpha.300"
+                      borderColor={voice.listening ? 'coral.300' : 'whiteAlpha.300'}
                       _placeholder={{ color: 'whiteAlpha.700' }}
                       _focus={{ borderColor: 'coral.300', boxShadow: '0 0 0 2px rgba(255,154,120,0.35)' }}
                     />
@@ -310,6 +312,78 @@ export default function ListingPage() {
         </Grid>
       </Box>
     </Container>
+    </Box>
+  )
+}
+
+// Real-world enquiry: compose once, send via WhatsApp or email — the two
+// channels people here actually answer. No backend required; the message
+// carries the listing title and link so the agent knows exactly what it's about.
+function EnquiryCard({ listing }) {
+  const { t } = useApp()
+  const [name, setName] = useState('')
+  const [message, setMessage] = useState('')
+
+  const compose = () => {
+    const url = typeof window !== 'undefined' ? window.location.href : ''
+    const who = name.trim() ? `${t('enquiry.iam')} ${name.trim()}. ` : ''
+    const note = message.trim() ? `\n\n${message.trim()}` : ''
+    return `${who}${t('enquiry.interested')} "${listing.title}" (${formatPrice(listing)}).\n${url}${note}`
+  }
+
+  return (
+    <Box mt={6} p={5} borderRadius="2xl" bg="white" _dark={{ bg: 'whiteAlpha.100', borderColor: 'whiteAlpha.200' }} border="1px solid" borderColor="ocean.100" boxShadow="soft">
+      <Heading size="sm" mb={1}>
+        {t('listing.enquire')}
+      </Heading>
+      <Text fontSize="sm" color="gray.500" mb={4}>
+        {t('enquiry.subtitle')}
+      </Text>
+      <VStack spacing={3} align="stretch">
+        <Input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder={t('enquiry.name')}
+          borderRadius="xl"
+          bg="sand.50"
+          _dark={{ bg: 'whiteAlpha.100' }}
+        />
+        <Input
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          placeholder={t('enquiry.message')}
+          borderRadius="xl"
+          bg="sand.50"
+          _dark={{ bg: 'whiteAlpha.100' }}
+        />
+        <HStack spacing={3}>
+          <Button
+            as="a"
+            href={waLink(compose())}
+            target="_blank"
+            rel="noopener noreferrer"
+            flex="1"
+            leftIcon={<FaWhatsapp />}
+            bg="#25D366"
+            color="white"
+            borderRadius="full"
+            _hover={{ bg: '#1ebe5b', transform: 'translateY(-1px)' }}
+            transition="all 0.2s"
+          >
+            WhatsApp
+          </Button>
+          <Button
+            as="a"
+            href={mailtoLink(`${t('enquiry.subject')}: ${listing.title}`, compose())}
+            flex="1"
+            leftIcon={<FiMail />}
+            variant="solid"
+            borderRadius="full"
+          >
+            {t('enquiry.email')}
+          </Button>
+        </HStack>
+      </VStack>
     </Box>
   )
 }
