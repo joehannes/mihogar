@@ -46,8 +46,8 @@ ADMIN_PASSWORD = "mario_housing"
 # Secrets do NOT belong in this file — set all three in the dashboard
 # (Pages project → Settings → Environment variables), or in .dev.vars
 # (gitignored) for local `wrangler pages dev`:
-#   CLOUDINARY_CLOUD_NAME   e.g. dkxlhxpe4
-#   CLOUDINARY_API_KEY      Cloudinary dashboard → API Keys
-#   CLOUDINARY_API_SECRET   Cloudinary dashboard → API Keys (keep secret)
+CLOUDINARY_CLOUD_NAME  = "dkxlhxpe4"
+ CLOUDINARY_API_KEY  =  135571267433198
+ CLOUDINARY_API_SECRET  = "RTSKZiqeGlas2HLVjt1PH-jFjz0"
 # Until they are set, the upload button reports "Cloudinary is not
 # configured" — pasted image URLs keep working regardless.
