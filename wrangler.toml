@@ -41,3 +41,13 @@ id = "44e6536ad7d64d60b848fb16d274fff0"
 # The admin console password. Override this in the Cloudflare dashboard
 # (Settings → Environment variables) for production. Default per spec:
 ADMIN_PASSWORD = "mario_housing"
+
+# Cloudinary (admin photo uploads via /api/upload-sign).
+# Secrets do NOT belong in this file — set all three in the dashboard
+# (Pages project → Settings → Environment variables), or in .dev.vars
+# (gitignored) for local `wrangler pages dev`:
+#   CLOUDINARY_CLOUD_NAME   e.g. dkxlhxpe4
+#   CLOUDINARY_API_KEY      Cloudinary dashboard → API Keys
+#   CLOUDINARY_API_SECRET   Cloudinary dashboard → API Keys (keep secret)
+# Until they are set, the upload button reports "Cloudinary is not
+# configured" — pasted image URLs keep working regardless.

@@ -133,9 +133,32 @@ Each listing is a JSON object stored under `listing:<id>`:
 }
 ```
 
-Manage all of this from **/admin** — no manual KV editing required. Photos are
-hosted image URLs (from Cloudflare Images, R2, Imgur, etc.); leave `images` empty
-and a branded gradient placeholder is shown instead.
+Manage all of this from **/admin** — no manual KV editing required. Leave
+`images` empty and a branded gradient placeholder is shown instead.
+
+---
+
+## Photos (Cloudinary)
+
+Listing photos live on Cloudinary. The demo/stock photography is already
+uploaded under `mihogar/stock/` and referenced by the bundled seed data; photos
+you upload from the Admin console land in `mihogar/uploads/`.
+
+How uploads work: the Admin console asks `/api/upload-sign` (admin token
+required) for a signed upload ticket, then the browser uploads the file
+directly to Cloudinary. The API secret stays server-side.
+
+Set three environment variables on the Pages project (Settings → Environment
+variables) — and in `.dev.vars` (gitignored) for local `wrangler pages dev`:
+
+| Variable | Where to find it |
+| --- | --- |
+| `CLOUDINARY_CLOUD_NAME` | Cloudinary dashboard, top-left |
+| `CLOUDINARY_API_KEY` | Cloudinary dashboard → API Keys |
+| `CLOUDINARY_API_SECRET` | Cloudinary dashboard → API Keys — treat like a password |
+
+Until they're set, the upload button reports "Cloudinary is not configured";
+pasting hosted image URLs into the form keeps working regardless.
 
 ---
 

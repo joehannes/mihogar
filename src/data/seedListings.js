@@ -4,11 +4,13 @@
 // one click ("Load demo data"). Every field is chosen to map cleanly onto the
 // discovery schema so the AI matching has something meaningful to reason about.
 //
-// images: free Unsplash stock photography (hotlink-friendly CDN). Every URL is
-// verified; if one ever fails, the UI falls back to an on-brand gradient
-// placeholder, so there are never broken images.
+// images: free stock photography, hosted on the project's own Cloudinary
+// account (originals migrated from Unsplash into mihogar/stock/). Delivery
+// uses f_auto,q_auto so every visitor gets the lightest modern format. If a
+// URL ever fails, the UI falls back to an on-brand gradient placeholder.
 
-const img = (id) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=1200&q=70`
+export const CLOUDINARY_CLOUD = 'dkxlhxpe4'
+const img = (id) => `https://res.cloudinary.com/${CLOUDINARY_CLOUD}/image/upload/f_auto,q_auto,w_1200/mihogar/stock/photo-${id}`
 
 export const seedListings = [
   {

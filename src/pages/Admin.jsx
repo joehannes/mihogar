@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import {
   Box,
   Container,
@@ -33,9 +33,9 @@ import {
   Alert,
   AlertIcon,
 } from '@chakra-ui/react'
-import { FiPlus, FiEdit2, FiTrash2, FiDatabase, FiLogOut } from 'react-icons/fi'
+import { FiPlus, FiEdit2, FiTrash2, FiDatabase, FiLogOut, FiUploadCloud, FiX, FiStar } from 'react-icons/fi'
 import { useApp } from '../context/AppContext.jsx'
-import { adminLogin, fetchListings, createListing, updateListing, removeListing, seedDemoData } from '../lib/api.js'
+import { adminLogin, fetchListings, createListing, updateListing, removeListing, seedDemoData, uploadImage } from '../lib/api.js'
 import { amenityMeta, areaMeta } from '../data/seedListings.js'
 import { formatPrice } from '../lib/format.js'
 import { MotionBox, fadeUp } from '../components/common/motion.js'
@@ -305,7 +305,7 @@ export default function Admin() {
           <ModalHeader>{editing?.id ? t('admin.edit') : t('admin.new')}</ModalHeader>
           <ModalCloseButton />
           <ModalBody>
-            {editing && <ListingForm value={editing} onChange={setEditing} />}
+            {editing && <ListingForm value={editing} onChange={setEditing} token={token} />}
           </ModalBody>
           <ModalFooter gap={3}>
             <Button variant="ghost" onClick={onClose}>
@@ -332,7 +332,87 @@ function Field({ label, children }) {
   )
 }
 
-function ListingForm({ value, onChange }) {
+// Photos: upload straight to Cloudinary (signed server-side, secret never in
+// the browser), reorder by promoting to cover, remove, or paste URLs manually.
+function PhotoManager({ images = [], onChange, token }) {
+  const toast = useToast()
+  const [uploading, setUploading] = useState(false)
+  const inputRef = useRef(null)
+
+  const handleFiles = async (e) => {
+    const files = [...(e.target.files || [])]
+    e.target.value = ''
+    if (!files.length) return
+    setUploading(true)
+    const added = []
+    for (const f of files) {
+      try {
+        added.push(await uploadImage(token, f))
+      } catch (err) {
+        toast({ title: `${f.name}: ${err.message}`, status: 'error', duration: 4500 })
+      }
+    }
+    if (added.length) {
+      onChange([...images, ...added])
+      toast({ title: `${added.length} photo${added.length > 1 ? 's' : ''} uploaded`, status: 'success', duration: 2000 })
+    }
+    setUploading(false)
+  }
+
+  const removeAt = (i) => onChange(images.filter((_, idx) => idx !== i))
+  const makeCover = (i) => onChange([images[i], ...images.filter((_, idx) => idx !== i)])
+
+  return (
+    <VStack align="stretch" spacing={3}>
+      {images.length > 0 && (
+        <Wrap spacing={3}>
+          {images.map((url, i) => (
+            <WrapItem key={`${url}-${i}`}>
+              <Box position="relative" w="96px" h="72px" borderRadius="lg" overflow="hidden" border="2px solid" borderColor={i === 0 ? 'coral.400' : 'ocean.100'}>
+                <Box as="img" src={url} alt="" w="100%" h="100%" objectFit="cover" loading="lazy" />
+                {i === 0 && (
+                  <Badge position="absolute" bottom={0} left={0} right={0} bg="coral.400" color="white" fontSize="0.55rem" textAlign="center" borderRadius={0} textTransform="none">
+                    Cover
+                  </Badge>
+                )}
+                <HStack position="absolute" top={0.5} right={0.5} spacing={0.5}>
+                  {i !== 0 && (
+                    <IconButton aria-label="Make cover" icon={<FiStar />} size="xs" minW="18px" h="18px" fontSize="10px" borderRadius="full" bg="blackAlpha.600" color="white" _hover={{ bg: 'blackAlpha.800' }} onClick={() => makeCover(i)} />
+                  )}
+                  <IconButton aria-label="Remove" icon={<FiX />} size="xs" minW="18px" h="18px" fontSize="10px" borderRadius="full" bg="blackAlpha.600" color="white" _hover={{ bg: 'coral.500' }} onClick={() => removeAt(i)} />
+                </HStack>
+              </Box>
+            </WrapItem>
+          ))}
+        </Wrap>
+      )}
+
+      <input ref={inputRef} type="file" accept="image/*" multiple hidden onChange={handleFiles} />
+      <Button
+        leftIcon={<FiUploadCloud />}
+        variant="ghostLine"
+        onClick={() => inputRef.current?.click()}
+        isLoading={uploading}
+        loadingText="Uploading to Cloudinary…"
+        alignSelf="flex-start"
+      >
+        Upload photos
+      </Button>
+
+      <Field label="…or paste image URLs (one per line)">
+        <Textarea
+          rows={2}
+          value={images.join('\n')}
+          onChange={(e) => onChange(e.target.value.split('\n').map((s) => s.trim()).filter(Boolean))}
+          placeholder="https://…/photo1.jpg"
+          fontSize="xs"
+        />
+      </Field>
+    </VStack>
+  )
+}
+
+function ListingForm({ value, onChange, token }) {
   const set = (patch) => onChange({ ...value, ...patch })
   return (
     <VStack align="stretch" spacing={4}>
@@ -477,13 +557,8 @@ function ListingForm({ value, onChange }) {
         />
       </Field>
 
-      <Field label="Image URLs (one per line — paste hosted photo links)">
-        <Textarea
-          rows={3}
-          value={(value.images || []).join('\n')}
-          onChange={(e) => set({ images: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean) })}
-          placeholder="https://…/photo1.jpg"
-        />
+      <Field label="Photos">
+        <PhotoManager images={value.images || []} onChange={(images) => set({ images })} token={token} />
       </Field>
     </VStack>
   )

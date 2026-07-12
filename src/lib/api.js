@@ -56,6 +56,31 @@ export async function removeListing(token, id) {
 
 export const seedDemoData = (token) => post('/api/listings?seed=1', {}, { token })
 
+// --- Cloudinary photo uploads (Admin) ------------------------------------
+// The server signs the request (/api/upload-sign keeps the secret private);
+// the browser then uploads the file directly to Cloudinary and receives the
+// final CDN URL — already tuned with f_auto,q_auto for delivery.
+export const signUpload = (token) => post('/api/upload-sign', {}, { token })
+
+export async function uploadImage(token, file) {
+  const sig = await signUpload(token)
+  const form = new FormData()
+  form.append('file', file)
+  form.append('api_key', sig.apiKey)
+  form.append('timestamp', String(sig.timestamp))
+  form.append('folder', sig.folder)
+  form.append('signature', sig.signature)
+  const res = await fetch(`https://api.cloudinary.com/v1_1/${sig.cloudName}/image/upload`, {
+    method: 'POST',
+    body: form,
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok || !data.public_id) {
+    throw new Error(data?.error?.message || 'Image upload failed')
+  }
+  return `https://res.cloudinary.com/${sig.cloudName}/image/upload/f_auto,q_auto,w_1200/${data.public_id}`
+}
+
 export const translateDict = (target, dict) => post('/api/translate', { target, dict })
 
 export const conciergeChat = (payload) => post('/api/chat', payload)
